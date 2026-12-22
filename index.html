@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeBuds 7i, concepto no oficial</title>
+<meta name="claude:search" content="Página de una sola vista con un recorrido 3D de los audífonos HUAWEI FreeBuds 7i atado al scroll: cueva oscura, luz turquesa, estudio blanco y sala con pedestales. Un botón cambia audífonos y estuche entre negro y blanco, y hay una ficha técnica. Es un concepto de diseño no oficial de Impulse Studio, sin relación con Huawei: no vende nada. También: landing de producto 3D, scrollytelling, three.js, earbuds.">
+<meta name="description" content="Recorrido 3D de los HUAWEI FreeBuds 7i en negro y blanco. Concepto de Impulse Studio, sin relación con Huawei.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M17 6a6 6 0 1 0-1.5 11.900V26h4V12a6 6 0 0 0-2.5-6z' fill='%23bfe0ea'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<a class="salto" href="#final">Ir al final</a>
+<canvas id="escena" aria-hidden="true"></canvas>
+<div class="carga" aria-hidden="true"><i></i></div>
+
+<header class="cab">
+  <a class="marca" href="#inicio" data-ir="1">FREEBUDS</a>
+  <nav class="menu" aria-label="Secciones">
+    <a href="#inicio" data-ir="1" data-tramo="0">Sonido Hi-Res</a>
+    <a href="#anc" data-ir="140" data-tramo="1">ANC dinámico</a>
+    <a href="#espacial" data-ir="234" data-tramo="2">Audio espacial</a>
+    <a href="#bateria" data-ir="336" data-tramo="3">Batería 35 h</a>
+  </nav>
+  <div class="tono" role="group" aria-label="Color de los audífonos">
+    <button type="button" data-tono="0" aria-pressed="true"><i class="n"></i>Negro</button>
+    <button type="button" data-tono="1" aria-pressed="false"><i class="b"></i>Blanco</button>
+  </div>
+  <a class="oficial" href="https://consumer.huawei.com/cl/headphones/freebuds7i/">Ver oficial</a>
+</header>
+
+<svg class="guias" aria-hidden="true"></svg>
+
+<main id="inicio">
+  <section class="hero" data-v="-2,-1,36,45" data-ir="1">
+    <p class="ceja">HUAWEI FREEBUDS 7i · AUDÍFONOS INALÁMBRICOS</p>
+    <h1>Sonido, tallado <br>en silencio.</h1>
+    <p class="baja">Driver dinámico de 11 mm con cuatro imanes, cancelación de ruido dinámica y un estuche pulido como piedra.</p>
+  </section>
+  <p class="desliza" data-v="-2,-1,5,11" aria-hidden="true">DESLIZA</p>
+
+  <ul class="rasgos" data-v="15,20,79,84" data-vm="47,52,64,68">
+    <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M7.8 7.800a6 6 0 0 0 0 8.400M16.2 7.800a6 6 0 0 1 0 8.400M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><span>Audio espacial <br>con seguimiento</span></li>
+    <li><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6.500v11M12 9v6M16 5v14M20 10v4"/></svg><span>Cancelación <br>de ruido 4.0</span></li>
+    <li><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="15" height="9" rx="2.5"/><path d="M21 10.500v3"/><rect x="5.8" y="9.8" width="8" height="4.4" rx="1" fill="currentColor" stroke="none"/></svg><span>Hasta 35 horas <br>con estuche</span></li>
+    <li><svg viewBox="0 0 24 24"><path d="M12 3.500c4 0 6.5 3 6.5 7.500S16 20.5 12 20.5 5.5 15.5 5.5 11 8 3.5 12 3.500z"/><circle cx="12" cy="11" r="2.8" fill="currentColor" stroke="none"/></svg><span>4 tallas de <br>almohadillas</span></li>
+  </ul>
+  <p class="cifra" data-v="67,70.5,82,85.5"><span>Cada audífono pesa</span><b>5,4<small>g</small></b></p>
+
+  <section id="anc" class="lado der" data-v="125,131,157,162" data-ir="140">
+    <p class="ceja">ANC DINÁMICO 4.0</p>
+    <h2>Silencio, <br>a tu <br>manera.</h2>
+    <p class="baja">La cancelación sube y baja sola según el ruido que te rodea. Tú solo pones la música.</p>
+  </section>
+  <p class="nota" data-v="124,129,157,162" data-guia="aire,0,.146,.160,.62,.115">Bluetooth 5.4</p>
+  <p class="nota" data-v="128,133,157,162" data-guia="aire,1,.398,.656,.06,.500">Conducción ósea</p>
+
+  <section id="espacial" class="datos" data-v="212.5,217,238.5,242" data-ir="234" aria-label="Autonomía">
+    <p class="dato izq"><b>8</b><span>Horas de música, <br>ANC apagado</span></p>
+    <p class="dato der2"><b>35</b><span>Horas con el estuche, <br>ANC apagado</span></p>
+  </section>
+  <p class="nota" data-v="247,249.5,258,261" data-guia="estudio,0,.085,.247,.06,.140">Driver dinámico de 11 mm</p>
+  <p class="nota" data-v="247.5,250,258,261" data-guia="estudio,1,.085,.517,.06,.655">4 tallas de almohadillas</p>
+  <p class="nota" data-v="248,250.5,258,261" data-guia="estudio,2,.812,.366,.44,.735">IP54, polvo y salpicaduras</p>
+  <section class="lado der" data-v="265.5,269,281,285" data-ir="273">
+    <p class="ceja">AUDIO ESPACIAL</p>
+    <h2>Sonido que <br>gira <br>contigo.</h2>
+    <p class="baja">Un sensor de seis ejes sigue tu cabeza y mantiene la escena sonora en su lugar.</p>
+  </section>
+
+  <section id="bateria" class="lado izq" data-v="324,328.5,342,346" data-ir="336">
+    <p class="ceja">BATERÍA 35 H</p>
+    <h2>Su casa <br>es donde <br>se cargan.</h2>
+    <p class="baja">Diez minutos en el estuche, cuatro horas de música.</p>
+  </section>
+
+  <section id="final" class="cierre" data-v="354,358.5,999,1000" data-ir="384">
+    <i class="esq a"></i><i class="esq b"></i><i class="esq c"></i><i class="esq d"></i>
+    <div class="caja">
+    <h2><i></i>FreeBuds 7i<i></i></h2>
+    <p class="baja">Voces claras, conexión a dos equipos a la vez y un estuche que vas a querer tener en la mano.</p>
+    <p class="acciones"><a class="lleno" href="https://consumer.huawei.com/cl/headphones/freebuds7i/">Ver en Huawei Chile</a><button type="button" class="ficha">Ficha técnica</button></p>
+    <div class="tonos" role="group" aria-label="Color de los audífonos">
+      <button type="button" data-tono="0" aria-pressed="true"><i class="n"></i>Negro</button>
+      <button type="button" data-tono="1" aria-pressed="false"><i class="b"></i>Blanco</button>
+    </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pie"><span>Concepto de Impulse Studio, sin relación con Huawei</span></footer>
+<p class="aviso" role="status"></p>
+
+<dialog id="ficha" aria-labelledby="t-ficha">
+  <div class="cierra"><button type="button" aria-label="Cerrar ficha"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <h2 id="t-ficha">HUAWEI FreeBuds 7i</h2>
+  <dl>
+    <div><dt>Driver</dt><dd>Dinámico de 11 mm con cuatro imanes</dd></div>
+    <div><dt>Audio</dt><dd>Certificación Hi-Res, hasta 990 kbps en equipos compatibles</dd></div>
+    <div><dt>Cancelación de ruido</dt><dd>Dinámica inteligente 4.0</dd></div>
+    <div><dt>Audio espacial</dt><dd>Con seguimiento de cabeza por sensor de seis ejes</dd></div>
+    <div><dt>Micrófonos</dt><dd>3 micrófonos + 1 de conducción ósea</dd></div>
+    <div><dt>Bluetooth</dt><dd>5.4, conectado a dos equipos a la vez</dd></div>
+    <div><dt>Batería, ANC apagado</dt><dd>8 h por carga, 35 h con estuche</dd></div>
+    <div><dt>Batería, ANC encendido</dt><dd>5 h por carga, 20 h con estuche</dd></div>
+    <div><dt>Carga rápida</dt><dd>10 min dan unas 4 h de música, ANC apagado</dd></div>
+    <div><dt>Resistencia</dt><dd>IP54, solo los audífonos</dd></div>
+    <div><dt>Peso</dt><dd>5,4 g cada audífono, 36,5 g el estuche</dd></div>
+    <div><dt>Medidas del audífono</dt><dd>31,9 × 21,0 × 24,6 mm</dd></div>
+    <div><dt>Almohadillas</dt><dd>4 tallas incluidas</dd></div>
+    <div><dt>Precio visto en Chile</dt><dd>Cerca de $69.990, cambia según la tienda</dd></div>
+  </dl>
+  <p>Datos publicados por <a href="https://consumer.huawei.com/cl/headphones/freebuds7i/specs/">Huawei</a>, medidos en laboratorio: la autonomía real depende del volumen, el códec y el uso. El modelo 3D es una interpretación propia, no el diseño exacto del producto.</p>
+  <p>Esta página es un ejercicio de diseño de Impulse Studio. No vende el producto ni representa a Huawei. HUAWEI y FreeBuds son marcas de su dueño.</p>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
