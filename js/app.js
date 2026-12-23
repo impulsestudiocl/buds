@@ -22,7 +22,8 @@ async function inicia() {
   await Promise.all(['400 40px Anton', '700 40px "Hanken Grotesk Variable"'].map(f => document.fonts.load(f, 'FREEBUDS 7i')));
   await carga();
   const E = {}; for (const [n, m] of Object.entries({ cueva, aire, estudio, sala })) if (!solo || solo.split(',').includes(n)) E[n] = await m.crea(render);
-  const post = new Post(render), MIN = .5, max = Math.min(devicePixelRatio || 1, 2); let calidad = fijo ? max : 1, techo = max, sucio = true;
+  const gl = render.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), placa = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '', sin_placa = /swiftshader|llvmpipe|software|basic render/i.test(placa);
+  const post = new Post(render), MIN = sin_placa ? .5 : .75, max = Math.min(devicePixelRatio || 1, 2); let calidad = fijo ? max : 1, techo = max, sucio = true;
   function medida(c = calidad) {
     calidad = c; v.w = lienzo.clientWidth; v.h = lienzo.clientHeight; v.aspecto = v.w / v.h; v.vertical = acota((1.25 - v.aspecto) / .7); v.vez = (v.vez ?? 0) + 1;
     render.setPixelRatio(calidad); render.setSize(v.w, v.h, false); post.medida(Math.round(v.w * calidad), Math.round(v.h * calidad)); sucio = true;
@@ -47,9 +48,8 @@ async function inicia() {
     post.dibuja(usaA ? A : B, usaA && usaB ? B : null, x, { t: fijo ? 0 : t, brillo: f > 184 && f < 294 ? .35 : 1.15, destello: suave(181.6, 184.4, f) * (1 - suave(185.4, 196, f)), vel: w > .01 ? [dir[0] * w, dir[1] * w] : [0, 0] });
   }
   // --- rendimiento ---
-  const gl = render.getContext(), punto = new Uint8Array(4), espera = () => new Promise(r => requestAnimationFrame(r));
+  const punto = new Uint8Array(4), espera = () => new Promise(r => requestAnimationFrame(r));
   const cuesta = n => { const a = performance.now(); dibuja(0, n); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, punto); return performance.now() - a; };
-  const info = gl.getExtension('WEBGL_debug_renderer_info'), placa = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '', sin_placa = /swiftshader|llvmpipe|software|basic render/i.test(placa);
   /** Pasa una vez por cada escena durante la carga (así no se traba al llegar) y elige la resolución según lo que tarda este equipo */
   async function prepara() {
     medida(.25); for (const n of [60, 80, 104, 140, 182, 230, 253, 276, 295, 330, 380]) { dibuja(0, n); await espera(); }
@@ -60,8 +60,10 @@ async function inicia() {
   const tiempos = []; let buenos = 0, fps = 0;
   function vigila(ms) {
     tiempos.push(ms); if (tiempos.length < 14) return; const m = [...tiempos].sort((a, b) => a - b)[7]; tiempos.length = 0; fps = 1000 / m;
-    if (m > 21.5 && calidad > MIN) { techo = calidad * .97; buenos = 0; medida(Math.max(MIN, calidad * Math.max(.7, Math.min(.92, Math.sqrt(16.7 / m))))); if (m > 30) post.muestras(Math.min(post.a.samples, 2)); }
-    else if (m < 18.5) buenos++; else buenos = 0;
+    // hay navegadores limitados a 30 cuadros/s (ahorro de energía): ahí bajar la resolución no acelera nada, solo se ve peor
+    const frenado = m > 21.5 && Math.min(cuesta(f), cuesta(f)) < 12;
+    if (m > 21.5 && !frenado && calidad > MIN) { techo = calidad * .97; buenos = 0; medida(Math.max(MIN, calidad * Math.max(.7, Math.min(.92, Math.sqrt(16.7 / m))))); if (m > 30) post.muestras(Math.min(post.a.samples, 2)); }
+    else if (m < 18.5 || frenado) buenos++; else buenos = 0;
   }
   const panel = location.hash === '#info' ? document.body.appendChild(Object.assign(document.createElement('output'), { className: 'panel' })) : null;
   function cuadro(ms) {

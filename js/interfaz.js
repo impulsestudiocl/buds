@@ -25,7 +25,7 @@ export function interfaz({ color, cuadro, salta, despierta, anclas, sin3d }) {
   // --- saltos ---
   if (!sin3d) {
     $('a[data-ir]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); salta(+a.dataset.ir); }));
-    document.querySelector('.salto').addEventListener('click', e => { e.preventDefault(); salta(384); document.querySelector('.cierre .lleno').focus({ preventScroll: true }); });
+    document.querySelector('.salto').addEventListener('click', e => { e.preventDefault(); salta(384); document.querySelector('.cierre .ficha').focus({ preventScroll: true }); });
     // con teclado: si el foco entra a un bloque oculto, la página va hasta él
     document.querySelector('.cierre').addEventListener('focusin', e => { if (cuadro() < 361 && e.target.matches(':focus-visible')) salta(384); });
   }

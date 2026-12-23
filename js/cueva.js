@@ -65,7 +65,7 @@ export async function crea(render) {
   // siluetas negras
   const negro = new T.MeshBasicMaterial({ color: 0x010204, side: T.DoubleSide });
   const pon = (g, az, der, arr, fondo) => { const o = new T.Mesh(g, negro); o.position.copy(en(az, der, arr, fondo)); o.rotation.y = az * Math.PI / 180; escena.add(o); return o; };
-  pon(silueta([[1.5, 40], [.2, 22], [-.6, 12], [.4, 6], [.2, 2.4], [2.6, 1.6], [4.2, -.6], [3.4, -2.4], [6.5, -3.4], [10, -6], [14, -9]], 7, .13, [[14, -40], [-90, -40], [-90, 40]]), 30, -19.5, 5.4, 41);   // pilar de la izquierda
+  const pilar = pon(silueta([[1.5, 40], [.2, 22], [-.6, 12], [.4, 6], [.2, 2.4], [2.6, 1.6], [4.2, -.6], [3.4, -2.4], [6.5, -3.4], [10, -6], [14, -9]], 7, .13, [[14, -40], [-90, -40], [-90, 40]]), 30, -19.5, 5.4, 41);   // pilar de la izquierda
   pon(silueta([[-46, 9], [-30, 6.2], [-21, 4.0], [-16, 1.7], [-11.5, .6], [-7, -.7], [-3, -1.6], [1, -1.75], [5, -2.0], [11, -2.35], [17, -2.4], [20, -2.7], [22, -7]], 23, .10, [[22, -40], [-46, -40]]), 14, 0, .2, 5);  // cresta que pasa detrás del estuche
   const lomo = pon(silueta([[-14, -9], [-8, -5], [-3.5, -2.2], [1.5, -.4], [5, 1.6], [9, 1.2], [14, 2.6], [22, 2.0], [34, 4]], 41, .13, [[34, -40], [-14, -40]]), 40, 6, .8, 14);                                       // lomo derecho
   // relieves iluminados
@@ -74,19 +74,20 @@ export async function crea(render) {
   B.u.foco.value.set(-2, -1, 11, 8);
 
   const K = pista( //  azimut, elevación, distancia, x, y
-    [1, [-6, .6, 47, .672, .497]], [20, [12, 1.4, 45, .672, .497]], [40, [38, 3.2, 39.5, .668, .50]], [52, [44, 6, 33, .652, .497]], [60, [46, 9, 27, .627, .492]], [70, [47, 13, 21, .545, .505]],
+    [1, [29, 1.6, 30, .66, .50]], [20, [33, 2.2, 31, .66, .50]], [40, [39, 3.6, 32, .66, .50]], [52, [44, 6, 30.5, .650, .497]], [60, [46, 9, 27, .627, .492]], [70, [47, 13, 21, .545, .505]],
     [78, [47, 16.5, 18.4, .512, .515]], [86, [47, 20.5, 19, .502, .515]], [92, [47.5, 23.5, 21.4, .499, .515]], [97, [51, 25, 24, .505, .58]], [100, [58, 25, 30, .50, .64]], [104, [72, 22, 44, .52, .70]], [110, [90, 20, 60, .55, .8]]);
   const abre = pista([1, .19], [40, .20], [50, .56], [54, 1.0], [60, 1.55], [78, 1.66], [94, 1.70]), sube = pista([57, 0], [64, .2], [70, .70], [78, 1.22], [92, 2.45], [94.5, 3.2], [98, 7], [104, 15]);
   const subeA = pista([1, -7], [40, -5.6], [60, -2.7], [70, -1.0], [78, 0], [110, 0]), foco = pista([40, [-3, 2.6, 11, 3.0]], [60, [-2.2, 3.0, 9.6, 3.3]], [78, [1.0, .5, 9.2, 6.6]], [92, [.6, -.2, 9.8, 7.8]]), subeB = pista([1, -9], [36, -7], [60, -3.2], [78, -.4], [92, 0], [110, 0]);
   return { escena, camara, actualiza(f, v) {
     const [az, el, d, sx, sy] = K(f), p = v.vertical;
-    orbita(camara, { az: az + 13 * p * (1 - suave(8, 42, f)), el, d: d * mezcla(1, mezcla(1.5, 1.42, suave(45, 78, f)), p), x: 0, y: -.45, z: 0, sx: mezcla(sx, .5 + (sx - .5) * .35, p), sy: mezcla(sy, sy - .06, p), aspecto: v.aspecto });
+    orbita(camara, { az: az + 7.5 * p * (1 - suave(1, 38, f)), el, d: d * mezcla(1, mezcla(1.5, 1.42, suave(45, 78, f)), p), x: 0, y: -.45, z: 0, sx: mezcla(sx, .5 + (sx - .5) * .35, p), sy: mezcla(sy, sy - .06, p), aspecto: v.aspecto });
     E.abre(abre(f)); E.hueco(f < 34); E.saca(1, sube(f)); E.led(suave(40, 50, f), camara);
     const a = suave(28, 60, f), g = suave(56, 80, f), s = 1 - suave(93, 106, f) * .75;
     A.o.position.copy(pA); A.o.position.y += subeA(f); B.o.position.copy(pB); B.o.position.y += subeB(f); A.o.visible = f > 28.5; B.o.visible = f > 34;       // antes de eso están a oscuras
     A.u.L.value.set(.80 * a * mezcla(1, .72, g) * s, .40 * g * s, .015 * g); A.u.foco.value.set(...foco(f)); B.u.L.value.set(.42 * a * s, .22 * suave(60, 90, f) * s, .01);
     const r = 1 - suave(44, 62, f); filo.uBorde.value.setRGB(.085 + .40 * r, .130 + .52 * r, .155 + .58 * r); filo.uBordeForma.value.set(0, -2, -1.5);
     pie.uPiso.value.set(mezcla(.30, .06, suave(80, 94, f)), mezcla(.60, .52, suave(80, 94, f)));
+    pilar.position.copy(en(30, -19.5 - 16 * (1 - suave(10, 44, f)), 5.4, 41)); letras.scale.setScalar(mezcla(1, .5, p));  // al empezar, el nombre se lee entero
     lomo.position.y = .8 - 9 * (1 - suave(20, 36, f)) - .2 * suave(42, 60, f); lomo.visible = f < 74;
     mancha.material.uniforms.f.value = 1 - suave(28, 40, f); const w = 1 - suave(60, 69, f); pared.material.uniforms.f.value = w; letras.visible = pared.visible = w > .001; for (const q of letras.children) q.material.opacity = w * (q === letras.children[capas] ? 1 : .5);
   } };
