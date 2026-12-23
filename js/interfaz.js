@@ -45,9 +45,9 @@ export function interfaz({ color, cuadro, salta, despierta, anclas, sin3d }) {
       const listas = {};
       for (const g of guias) {
         const a = g.b.antes; g.linea.style.opacity = g.punto.style.opacity = a; g.linea.style.visibility = g.punto.style.visibility = a > .001 ? 'visible' : 'hidden'; if (a <= .001) continue;
-        const p = m ? g.m : g.l, o = g.b.o; o.style.left = p[0] * 100 + '%'; o.style.top = p[1] * 100 + '%';
-        const [ax, ay] = (listas[g.escena] ??= anclas(g.escena))[g.n], X = ax * v.w, Y = ay * v.h, y = p[1] * v.h, w = o.offsetWidth, x0 = p[0] * v.w, izq = X < x0 + w / 2, x = izq ? x0 : x0 + w, k = (izq ? -1 : 1) * Math.min(26, Math.abs(X - x) * .3);
-        if (m) { const s = Math.min(x0 + w - 24, Math.max(x0 + 24, X)), h = o.offsetHeight / 2 * (Y > y ? 1 : -1); g.linea.setAttribute('d', `M${s} ${y + h}V${y + h * 1.7}L${X} ${Y}`); }
+        const p = m ? g.m : g.l, o = g.b.o; if (g.vez !== v.vez) { g.vez = v.vez; o.style.left = p[0] * 100 + '%'; o.style.top = p[1] * 100 + '%'; g.w = o.offsetWidth; g.h = o.offsetHeight; } // se mide solo al cambiar el tamaño
+        const [ax, ay] = (listas[g.escena] ??= anclas(g.escena))[g.n], X = ax * v.w, Y = ay * v.h, y = p[1] * v.h, w = g.w, x0 = p[0] * v.w, izq = X < x0 + w / 2, x = izq ? x0 : x0 + w, k = (izq ? -1 : 1) * Math.min(26, Math.abs(X - x) * .3);
+        if (m) { const s = Math.min(x0 + w - 24, Math.max(x0 + 24, X)), h = g.h / 2 * (Y > y ? 1 : -1); g.linea.setAttribute('d', `M${s} ${y + h}V${y + h * 1.7}L${X} ${Y}`); }
         else g.linea.setAttribute('d', `M${x} ${y}H${x + k}L${X} ${Y}`); g.punto.setAttribute('cx', X); g.punto.setAttribute('cy', Y);
       }
     }

@@ -33,5 +33,8 @@ No hace falta tocar `fuentes-3d/` para cambiar textos, colores o animaciones.
 
 Librería: three.js r180 (MIT). Letras: Hanken Grotesk y Anton (SIL OFL).
 
+## Rendimiento
+Al cargar, la página pasa una vez por cada escena y elige la resolución del 3D según el equipo; después la ajusta sola si se atrasa. Los textos no cambian. Para ver qué está pasando, agrega `#info` al final de la dirección: muestra cuadros por segundo, resolución y tarjeta gráfica.
+
 ## Créditos
 El recorrido recrea, como ejercicio, un diseño ajeno visto en video. HUAWEI y FreeBuds son marcas de su dueño; los datos del producto son públicos y pueden cambiar.

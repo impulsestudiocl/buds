@@ -49,7 +49,7 @@ export async function crea(render) {
     const px = (pal_x(f) / 720 - 16 / 18) * mezcla(1, .30, p), al = .485 * mezcla(1, .62, p); letra.scale.set(al * H * 1.36, al * H, 1); letra.position.set(px * H, (.5 - .368 + .10 * p) * H, -D);
     const o1 = suave(189, 206, f) * .72 * (1 - suave(212, 219, f)), o2 = suave(211, 219, f) * (1 - suave(239.5, 243, f)); l1.material.opacity = o1; l2.material.opacity = o2; l1.visible = o1 > .002; l2.visible = o2 > .002;
     // estuche
-    E.g.visible = f > 266; if (E.g.visible) { const c = C(f); pone(E.g, c[0], c[1], c[2], p, .15); E.g.rotation.set(c[5] * rad, c[4] * rad, c[3] * rad); E.abre(c[6]); E.led(0);
+    E.g.visible = f > 266; if (E.g.visible) { const c = C(f); pone(E.g, c[0], c[1], c[2], p, .15); E.g.rotation.set(c[5] * rad, c[4] * rad, c[3] * rad); E.abre(c[6]); E.led(0); E.forro.visible = false; // el forro de la tapa queda de espaldas en toda la escena
       const u = U(f), w = V(f); E.d.position.set(1.25 - u[2], .32 + u[0], .33); E.d.rotation.set(0, -Math.PI / 2 + u[1] * rad, 0); E.d.visible = f > 269.8; E.i.position.set(-1.25 - w[2], .32 + w[0], .33); E.i.rotation.set(0, -Math.PI / 2 + w[1] * rad, 0); E.i.visible = f > 270.5; }
   } };
 }

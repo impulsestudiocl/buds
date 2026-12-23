@@ -16,7 +16,7 @@ export class Post {
       vec3 l(vec2 p){ vec3 a = texture2D(tA, p).rgb; return uMix > 0. ? mix(a, texture2D(tB, p).rgb, uMix) : a; }
       float az(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){ vec3 c;
-        if (dot(uVel, uVel) > 1e-7) { c = vec3(0.); float j = (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) * .9; for (int i = 0; i < 20; i++) c += l(v + uVel * ((float(i) + j) / 19. - .5)); c /= 20.; } else c = l(v);
+        if (dot(uVel, uVel) > 1e-7) { c = vec3(0.); float j = (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) * .9; for (int i = 0; i < 14; i++) c += l(v + uVel * ((float(i) + j) / 13. - .5)); c /= 14.; } else c = l(v);
         c += (texture2D(g0, v).rgb * .55 + texture2D(g1, v).rgb * .28 + texture2D(g2, v).rgb * .13) * uBrillo;
         vec2 q = v - .5; c *= 1. - uVin * smoothstep(.25, .85, length(q));
         c = c * (1. + uDestello * 3.2) + uDestello * uDestello * .035;
@@ -25,6 +25,8 @@ export class Post {
         c += (az(v * 517.3 + fract(uT)) - .5) * uGrano; gl_FragColor = vec4(c, 1.); }`,
       { tA: null, tB: null, g0: null, g1: null, g2: null, uMix: 0, uBrillo: 1, uVin: .0, uGrano: .012, uT: 0, uDestello: 0, uVel: new T.Vector2() });
   }
+  /** Suavizado de bordes: 4 en equipos con aire, 2 en gráficas integradas, 0 sin tarjeta */
+  muestras(n) { for (const t of [this.a, this.b]) if (t.samples !== n) { t.dispose(); t.samples = n; } }
   medida(w, h) { this.w = w; this.h = h; this.a.setSize(w, h); this.b.setSize(w, h); this.m.forEach(([x, y], i) => { const k = 4 << i, W = Math.max(2, w / k | 0), H = Math.max(2, h / k | 0); x.setSize(W, H); y.setSize(W, H); }); }
   pasa(m, rt) { this.q.material = m; this.r.setRenderTarget(rt); this.r.render(this.e, this.cam); }
   dibuja(A, B, mix, o = {}) {

@@ -49,7 +49,7 @@ export async function crea(render) {
     const c = giro(f); E.g.rotation.y = c * rad; s1.rotation.y = c * rad; s2.rotation.y = c * rad; s2.position.x = -.95; s2.position.z = .75;
     const h = baja(f), n = Math.min(1, h / 6); E.saca(1, h); E.d.rotation.z = Math.sin(t * .8) * .05 * n; E.i.rotation.z = Math.sin(t * .8 + 1.4) * .05 * n; if (h > 2) { E.d.position.y += Math.sin(t * .9) * .14 * n; E.i.position.y += Math.sin(t * .9 + 1.7) * .14 * n; }
     const sep = 1.1 * Math.min(1, Math.max(0, h - 6) / 8); E.d.position.x += sep; E.i.position.x -= sep;
-    E.abre(tapa(f)); E.led(suave(326, 340, f), camara);
+    E.abre(tapa(f)); E.hueco(f > 374); E.led(suave(326, 340, f), camara);
     uS.luz.value = mezcla(1.5, .95, suave(325, 350, f)) * mezcla(1, .30, suave(353, 361, f)); uS.tapa.value = mezcla(.62, 1.10, suave(322, 346, f)); uS.resto.value = mezcla(mezcla(.42, .80, suave(322, 336, f)), .10, suave(353, 360, f)) * (1 - .85 * p * suave(340, 356, f));
     borde.uBorde.value.setRGB(1.1, 1.3, 1.4).multiplyScalar(2.6 * suave(330, 352, f)); borde.uBordeDir.value.set(0, 1, .05); borde.uBordeForma.value.set(9, .15, .95);
     const r = suave(338, 356, f); filo.uBorde.value.setRGB(.06 + .55 * r, .07 + .66 * r, .075 + .72 * r); filo.uBordeForma.value.set(0, -2, -1.5);

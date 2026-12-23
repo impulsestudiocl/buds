@@ -18,16 +18,18 @@ export function silueta(puntos, sem, rugo = .16, cierra = []) {
 
 export async function roca(nombre) {
   const [j, b] = await modelo(nombre);
-  const q = new Int16Array(b), n = j.n, m = j.m, P = new Float32Array(n * m * 3), U = new Float32Array(n * m * 2), I = new Uint32Array((n - 1) * (m - 1) * 6);
+  const q = new Int16Array(b), n = j.n, m = j.m, P = new Float32Array(n * m * 3), U = new Float32Array(n * m * 2), I = new Uint32Array(Math.ceil((n - 1) / 2) * Math.ceil((m - 1) / 2) * 6);
   for (let i = 0; i < n * m; i++) { P[i * 3] = q[i * 3] * j.e; P[i * 3 + 1] = q[i * 3 + 1] * j.e; P[i * 3 + 2] = q[i * 3 + 2] * j.e; U[i * 2] = (i % n) / (n - 1); U[i * 2 + 1] = 1 - (i / n | 0) / (m - 1); }
-  let k = 0; for (let y = 0; y < m - 1; y++) for (let x = 0; x < n - 1; x++) { const a = y * n + x, c = a + n; I[k++] = a; I[k++] = c; I[k++] = a + 1; I[k++] = a + 1; I[k++] = c; I[k++] = c + 1; }
+  // un vértice de cada dos: el detalle fino ya viene en la luz horneada
+  const X = [], Y = []; for (let i = 0; i < n - 1; i += 2) X.push(i); X.push(n - 1); for (let i = 0; i < m - 1; i += 2) Y.push(i); Y.push(m - 1);
+  let k = 0; for (let y = 0; y < Y.length - 1; y++) for (let x = 0; x < X.length - 1; x++) { const a = Y[y] * n + X[x], b = Y[y] * n + X[x + 1], c = Y[y + 1] * n + X[x], d = Y[y + 1] * n + X[x + 1]; I[k++] = a; I[k++] = c; I[k++] = b; I[k++] = b; I[k++] = c; I[k++] = d; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1));
-  const t = await new T.TextureLoader().loadAsync(`img/${nombre}.webp`); t.anisotropy = 8;
+  const t = await new T.TextureLoader().loadAsync(`img/${nombre}.webp`); t.anisotropy = 2;
   const u = { t: { value: t }, L: { value: new T.Vector3() }, luz: { value: lin('#74bccb') }, sombra: { value: lin('#10404d') }, foco: { value: new T.Vector4(0, 0, 10, 10) }, gama: { value: 1.12 } };
   const o = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, side: T.DoubleSide,
     vertexShader: 'varying vec2 u2; varying vec3 p; void main(){ u2 = uv; p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 u2; varying vec3 p; uniform sampler2D t; uniform vec3 L, luz, sombra; uniform vec4 foco; uniform float gama;
-      void main(){ vec3 b = texture2D(t, u2).rgb; if (b.b < .16) discard; vec3 s2 = texture2D(t, u2, 3.2).rgb; b = b * b * .82 + s2 * s2 * .18; float k = b.r * L.x + b.g * L.y + b.b * L.z; k = pow(max(k, 0.), gama);
+      void main(){ vec3 b = texture2D(t, u2).rgb; if (b.b < .16) discard; b *= b; float k = b.r * L.x + b.g * L.y + b.b * L.z; k = pow(max(k, 0.), gama);
         vec2 q = p.xy - foco.xy; q = vec2(q.x * .94 - q.y * .34, q.x * .34 + q.y * .94) / foco.zw; k *= smoothstep(1., .12, length(q));
         vec3 c = mix(sombra, luz, smoothstep(0., .42, k)) * k; gl_FragColor = vec4(c, 1.); }` }));
   return { o, u };
@@ -79,9 +81,9 @@ export async function crea(render) {
   return { escena, camara, actualiza(f, v) {
     const [az, el, d, sx, sy] = K(f), p = v.vertical;
     orbita(camara, { az: az + 13 * p * (1 - suave(8, 42, f)), el, d: d * mezcla(1, mezcla(1.5, 1.42, suave(45, 78, f)), p), x: 0, y: -.45, z: 0, sx: mezcla(sx, .5 + (sx - .5) * .35, p), sy: mezcla(sy, sy - .06, p), aspecto: v.aspecto });
-    E.abre(abre(f)); E.saca(1, sube(f)); E.led(suave(40, 50, f), camara);
+    E.abre(abre(f)); E.hueco(f < 34); E.saca(1, sube(f)); E.led(suave(40, 50, f), camara);
     const a = suave(28, 60, f), g = suave(56, 80, f), s = 1 - suave(93, 106, f) * .75;
-    A.o.position.copy(pA); A.o.position.y += subeA(f); B.o.position.copy(pB); B.o.position.y += subeB(f); B.o.visible = f > 34;
+    A.o.position.copy(pA); A.o.position.y += subeA(f); B.o.position.copy(pB); B.o.position.y += subeB(f); A.o.visible = f > 28.5; B.o.visible = f > 34;       // antes de eso están a oscuras
     A.u.L.value.set(.80 * a * mezcla(1, .72, g) * s, .40 * g * s, .015 * g); A.u.foco.value.set(...foco(f)); B.u.L.value.set(.42 * a * s, .22 * suave(60, 90, f) * s, .01);
     const r = 1 - suave(44, 62, f); filo.uBorde.value.setRGB(.085 + .40 * r, .130 + .52 * r, .155 + .58 * r); filo.uBordeForma.value.set(0, -2, -1.5);
     pie.uPiso.value.set(mezcla(.30, .06, suave(80, 94, f)), mezcla(.60, .52, suave(80, 94, f)));

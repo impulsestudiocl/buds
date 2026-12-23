@@ -87,17 +87,17 @@ const pon = (g, m, padre) => { const o = new T.Mesh(g, m); padre.add(o); return 
 /** lado: 1 = tal cual (almohadilla a la izquierda), -1 = espejo */
 export function audifono(M, lado = 1) {
   const g = new T.Group(), a = new T.Group(); g.add(a); a.scale.z = lado;
-  pon(GA.cuerpo, M.carcasa, a); pon(GA.costura, M.metal, a); pon(GA.goma, M.goma, a); pon(GA.boca, M.boca, a);
+  pon(GA.cuerpo, M.carcasa, a); g.userData.tapadas = [pon(GA.costura, M.metal, a), pon(GA.goma, M.goma, a), pon(GA.boca, M.boca, a)];
   pon(GA.micro, M.hoyo, a); pon(GA.contactos, M.metal, a);
   return g;
 }
 
 export function estuche(M) {
-  const g = new T.Group(); pon(GE.base, M.base ?? M.carcasa, g); pon(GE.aro, M.aro ?? M.placa, g); pon(GE.placa, M.aro ?? M.placa, g); pon(GE.pozos, M.pozo, g);
+  const g = new T.Group(); pon(GE.base, M.base ?? M.carcasa, g); pon(GE.aro, M.aro ?? M.placa, g); pon(GE.placa, M.aro ?? M.placa, g); const pozos = pon(GE.pozos, M.pozo, g);
   const luz = pon(GE.luz, new T.MeshBasicMaterial({ color: new T.Color(1, 1, 1) }), g);
   const bis = new T.Group(); bis.position.set(0, .03, -1.67); g.add(bis);
   const tapa = new T.Group(); tapa.position.set(0, -.02, 1.67); bis.add(tapa);
-  const M2 = M.carcasa; pon(GE.tapa, M2, tapa); pon(GE.dentro, M.interior, tapa);
+  const M2 = M.carcasa; pon(GE.tapa, M2, tapa); const forro = pon(GE.dentro, M.interior, tapa);
   const mm = new T.MeshBasicMaterial({ map: marca, transparent: true, color: 0xaebcc4, depthWrite: false });
   const letra = new T.Mesh(new T.PlaneGeometry(1.9, .356), mm); letra.rotation.x = Math.PI / 2; letra.position.set(0, 1.262, -.05); tapa.add(letra);
   const brillo = new T.Sprite(new T.SpriteMaterial({ map: halo(), blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, color: 0xdff4ff })); brillo.position.set(0, -.62, 1.80); brillo.scale.setScalar(.62); g.add(brillo);
@@ -105,7 +105,9 @@ export function estuche(M) {
   const d = audifono(M, 1), i = audifono(M, -1);
   for (const [b, s] of [[d, 1], [i, -1]]) { b.rotation.y = -Math.PI / 2; b.position.set(1.25 * s, .32, .33); g.add(b); }
   return {
-    g, d, i, luz, brillo, letra: mm,
+    g, d, i, luz, brillo, letra: mm, pozos, forro,
+    /** Estuche hueco: con la tapa cerrada no se dibuja lo que queda escondido adentro */
+    hueco(si) { for (const m of [pozos, ...d.userData.tapadas, ...i.userData.tapadas]) m.visible = !si; },
     abre(a) { bis.rotation.x = -a; },
     led(v, camara) { luz.material.color.setRGB(v * 1.6, v * 1.75, v * 1.9); let k = 1;
       if (camara) { g.updateWorldMatrix(true, false); _n.set(0, 0, 1).transformDirection(g.matrixWorld); _p.set(0, -.62, 1.74).applyMatrix4(g.matrixWorld); k = Math.max(0, _n.dot(_q.copy(camara.position).sub(_p).normalize())); k = Math.min(1, k * 2.2); }

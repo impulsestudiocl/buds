@@ -42,7 +42,8 @@ main a,main button{pointer-events:auto}
 [data-tono] i.b{background:radial-gradient(circle at 35% 28%,#fff 0,#eef1f2 50%,#b9c3c8 100%)}
 
 /* textos: fijos, cada uno con su tramo */
-[data-v]{position:fixed;opacity:0;visibility:hidden;color:var(--tinta)}
+[data-v]{position:fixed;opacity:0;visibility:hidden;color:var(--tinta);will-change:opacity}
+.panel{position:fixed;z-index:30;left:50%;bottom:34px;transform:translateX(-50%);max-width:94vw;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.82);color:#fff;font:500 12px/1.4 ui-monospace,monospace;pointer-events:none}
 .ceja{font-size:max(10.5px,calc(var(--u)*.60));font-weight:780;letter-spacing:.17em;color:var(--brillo);white-space:nowrap}
 h1,h2{font-weight:400;letter-spacing:-.008em}
 .baja{font-size:max(12.5px,calc(var(--u)*.70));line-height:1.5;font-weight:520;color:var(--tinta2);letter-spacing:-.002em}
