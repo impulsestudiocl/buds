@@ -1,146 +1,122 @@
-// Audífonos y estuche: carga de modelos, materiales y cambio de color.
+// Buds, estuche y cascos: lectura de modelos, materiales y piezas móviles. Los modelos son huecos: solo existe lo que se ve.
 import * as T from './three.module.min.js';
 import { modelo } from './linea.js';
-
-/* ------------------------------------------------------------------ color */
-// El color vive en uniformes compartidos: todas las escenas cambian a la vez.
-// uFrente recorre el objeto de arriba abajo (barrido) cuando se aprieta el botón.
-export const color = { uTono: { value: 0 }, uDesde: { value: 0 }, uFrente: { value: 1 } };
-
-const PIEL = {
-  //              negro: color, rugosidad, metal      blanco: color, rugosidad, metal
-  carcasa: [[0x050608, .10, 0], [0xf1f2f3, .16, 0]],
-  interior: [[0x040507, .16, 0], [0xe9ebed, .22, 0]],
-  goma: [[0x0a0b0d, .46, 0], [0xd9dcdf, .50, 0]],
-  boca: [[0x3a3f45, .45, .6], [0x8b9197, .45, .5]],
-  metal: [[0xaeb9c1, .20, 1], [0xe3e6e8, .22, 1]],
-  placa: [[0x7f8f99, .34, 1], [0xf0f2f3, .30, .25]],
-  pozo: [[0x56636b, .24, 1], [0xe4e7e9, .22, .25]],
-  hoyo: [[0x020203, .5, 0], [0x24272a, .5, 0]],
-};
-
-// Un material por escena y por piel: así cada escena maneja su propia luz de borde.
-export function crea_pieles(borde, cambios = {}) {
-  const M = {};
-  for (const [n, [a, b]] of Object.entries({ ...PIEL, ...cambios })) {
-    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: a[1], metalness: a[2] });
-    m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, color, borde, {
-        uCA: { value: new T.Color(a[0]) }, uCB: { value: new T.Color(b[0]) },
-        uRA: { value: new T.Vector2(a[1], a[2]) }, uRB: { value: new T.Vector2(b[1], b[2]) },
-      });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float altura; varying float vAlt;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = altura;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying float vAlt; uniform float uTono, uDesde, uFrente; uniform vec3 uCA, uCB; uniform vec2 uRA, uRB;
-        uniform vec3 uBorde, uBordeDir; uniform vec3 uBordeForma; uniform float uLuz; uniform vec2 uPiso; uniform float uBlanco; uniform vec3 uRelleno;
-        float gTono, gLinea;`)
-        .replace('#include <color_fragment>', `
-        float fr = 1.25 - uFrente * 1.5;
-        gTono = mix(uDesde, uTono, smoothstep(fr - .10, fr + .10, vAlt));
-        gLinea = (uFrente > 0. && uFrente < 1.) ? exp(-pow((vAlt - fr) * 14., 2.)) : 0.;
-        diffuseColor.rgb = mix(uCA, uCB, gTono);`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(uRA.x, uRB.x, gTono);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(uRA.y, uRB.y, gTono);')
-        .replace('#include <opaque_fragment>', `
-        float ndv = saturate(dot(normal, normalize(vViewPosition)));
-        float cara = smoothstep(uBordeForma.y, uBordeForma.z, dot(normal, normalize(uBordeDir)));
-        outgoingLight = (outgoingLight * mix(1., uBlanco, gTono) + gTono * diffuseColor.rgb * uRelleno * (.30 + .70 * smoothstep(-.75, .95, dot(normal, normalize(uBordeDir))))) * uLuz * smoothstep(uPiso.x, uPiso.y, vAlt) + min(uBorde * pow(1. - ndv, uBordeForma.x), vec3(2.3, 3.1, 3.4)) * cara * mix(1., .55, gTono) + vec3(.55, .85, 1.) * gLinea * 1.4;
-        #include <opaque_fragment>`);
-    };
-    M[n] = m;
-  }
-  return M;
-}
-export const nuevo_borde = () => ({ uBorde: { value: new T.Color(0, 0, 0) }, uBordeDir: { value: new T.Vector3(0, 1, 0) }, uBordeForma: { value: new T.Vector3(3, -.2, .6) }, uLuz: { value: 1 }, uPiso: { value: new T.Vector2(-9, -8) }, uBlanco: { value: 1 }, uRelleno: { value: new T.Vector3() } });
+import { color, GLSL } from './color.js';
 
 /* ---------------------------------------------------------------- modelos */
 async function lee(nombre) {
-  const [j, b] = await modelo(nombre);
-  const G = {}; let mi = 1e9, ma = -1e9;
+  const [j, b] = await modelo(nombre), G = {}, e = j.escala / 32767;
   for (const [k, m] of Object.entries(j.piezas)) {
-    const p = new Int16Array(b, m.p[0], m.p[1]), n = new Int16Array(b, m.n[0], m.n[1]), g = new T.BufferGeometry();
-    const P = new Float32Array(p.length / 4 * 3), e = j.escala / 32767;
-    for (let i = 0, q = 0; i < p.length; i += 4) { P[q++] = p[i] * e; P[q++] = p[i + 1] * e; P[q++] = p[i + 2] * e; mi = Math.min(mi, p[i + 1] * e); ma = Math.max(ma, p[i + 1] * e); }
-    g.setAttribute('position', new T.BufferAttribute(P, 3));
-    g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(n, 4), 3, 0, true));
-    g.setIndex(new T.BufferAttribute(new Uint16Array(b, m.i[0], m.i[1]), 1)); G[k] = g;
+    const g = new T.BufferGeometry(), p = new Int16Array(b, m.d, m.v * 4), P = new Float32Array(m.v * 3), S = new Float32Array(m.v);
+    for (let i = 0; i < m.v; i++) { P[i * 3] = p[i * 4] * e; P[i * 3 + 1] = p[i * 4 + 1] * e; P[i * 3 + 2] = p[i * 4 + 2] * e; S[i] = p[i * 4 + 3] / 32767; }
+    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('sombra', new T.BufferAttribute(S, 1));
+    g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int8Array(b, m.d + m.v * 8, m.v * 4), 4), 3, 0, true));
+    g.setIndex(new T.BufferAttribute(new Uint16Array(b, m.d + m.v * 12, m.i), 1)); G[k] = g;
   }
-  for (const g of Object.values(G)) { // altura 0..1 para el barrido de color
-    const P = g.attributes.position, A = new Float32Array(P.count); for (let i = 0; i < P.count; i++) A[i] = (P.getY(i) - mi) / (ma - mi);
-    g.setAttribute('altura', new T.BufferAttribute(A, 1));
+  return { ...j, G };
+}
+const M = {};
+/** Marca en cada vértice su altura en el objeto armado (0 abajo, 1 arriba): por ahí baja el cambio de color, y ahí sale el arcoíris */
+function ubica(g, [x, y, z], [a, b]) { const p = g.attributes.position, L = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const h = (p.getY(i) + y - a) / (b - a); L[i * 2] = h; L[i * 2 + 1] = h * .74 + (p.getZ(i) + z) / (b - a) * .30 + .02; } g.setAttribute('lugar', new T.BufferAttribute(L, 2)); }
+export async function carga() {
+  [M.cascos, M.lejos, M.buds] = await Promise.all(['cascos', 'cascos-lejos', 'buds'].map(lee));
+  for (const m of [M.cascos, M.lejos]) for (const [k, g] of Object.entries(m.G)) ubica(g, FIJAS.includes(k) ? [0, 0, 0] : m.oreja, [-4.4, 14.4]);
+  for (const [k, g] of Object.entries(M.buds.G)) ubica(g, [0, 0, 0], k.startsWith('bud_') ? [-.95, .95] : [-1.5, 1.6]);
+}
+
+/* -------------------------------------------------------------- materiales */
+// de = de qué color sale: 0 cuerpo, 1 cuero, o un color fijo. mezcla: cuánto se oscurece o aclara. r y m: rugosidad y metal (null = los del tono)
+const PIEL = {
+  cuerpo: { de: 0 }, plato: { de: 0, r: .16, m: 0 }, aro: { de: 0, claro: .45, r: .20, m: 1 }, cuero: { de: 1, r: .58, m: 0 }, metal: { fijo: 0xD9DDE2, r: .22, m: 1 }, tela: { fijo: 0x08080A, r: .95, m: 0 },
+  goma: { de: 1, claro: .10, r: .38, m: 0 }, hoyo: { fijo: 0x030304, r: .6, m: 0 }, dentro: { de: 1, r: .34, m: 0 },
+};
+/** Un juego de materiales por escena: cada una maneja su luz de borde. luz = { uBordeDir, uBorde (fuerza), uBajo (color que sube del piso, fuerza) } */
+export function pieles(luz, { copias = false } = {}) {
+  const R = {};
+  for (const [n, d] of Object.entries(PIEL)) {
+    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .3, metalness: 0 });
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, color, luz, { uFijo: { value: new T.Color(d.fijo ?? 0) }, uPiel: { value: new T.Vector4(d.fijo != null ? 2 : d.de, d.claro ?? 0, d.r ?? -1, d.m ?? -1) } });
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+        attribute float sombra; attribute vec2 lugar; varying float vSom; varying vec2 vLug; ${copias ? 'attribute vec3 tinte, tinte2; varying vec3 vT1, vT2; attribute float multiple; varying float vMu;' : ''}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSom = sombra; vLug = lugar; ${copias ? 'vT1 = tinte; vT2 = tinte2; vMu = multiple;' : ''}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying float vSom; varying vec2 vLug; uniform vec3 uFijo; uniform vec4 uPiel; uniform vec3 uBordeDir; uniform vec4 uBorde; uniform vec2 uCielo; float gT, gL; vec3 gLuz, gHondo, gMedio; ${GLSL}
+        ${copias ? 'varying vec3 vT1, vT2; varying float vMu;' : ''}`)
+        .replace('#include <color_fragment>', `
+        float alt = vLug.x, fr = 1.2 - uFrente * 1.4;
+        gT = uFrente >= 1. ? 1. : smoothstep(fr - .07, fr + .07, alt); gL = uFrente > 0. && uFrente < 1. ? exp(-pow((alt - fr) * 17., 2.)) : 0.;
+        float esp = vLug.y;
+        ${copias ? `vec3 c0 = mix(vT1, espectro(esp), vMu), c1 = vT2; gT = 1.; gL = 0.;` : `vec3 c0 = mix(capa(0, gT), espectro(esp), multi(gT)), c1 = capa(1, gT); c1 = mix(c1, espectro(esp) * .16, multi(gT));`}
+        diffuseColor.rgb = uPiel.x > 1.5 ? uFijo : uPiel.x > .5 ? c1 : c0; if (uPiel.x < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, uPiel.x > .5 ? c0 : vec3(1.), uPiel.y);
+        gLuz = capa(4, 1.); gHondo = capa(2, ola()); gMedio = capa(3, ola()); gLuz = capa(4, ola()); vec2 bri = mix(uBrilloDe, uBrilloA, gT);`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = uPiel.z < 0. ? bri.x : uPiel.z;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = uPiel.w < 0. ? bri.y : uPiel.w;')
+        .replace('#include <aomap_fragment>', `float ao = vSom; reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1., ao, .55); float mate = uPiel.x > .5 && uPiel.x < 1.5 ? .42 : 1.; reflectedLight.directSpecular *= smoothstep(.10, .65, ao) * mate; reflectedLight.indirectSpecular *= mate; reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), ao, material.roughness);`)
+        .replace('#include <opaque_fragment>', `
+        vec3 nw = inverseTransformDirection(normal, viewMatrix); float ndv = saturate(dot(normal, normalize(vViewPosition)));
+        // el fondo tiñe al producto: por debajo la parte honda, por arriba la clara
+        outgoingLight += diffuseColor.rgb * (1. - metalnessFactor * .7) * mix(gHondo * 1.4 + gMedio * .25, gMedio * .6 + gLuz * .55, smoothstep(-.8, .9, nw.y)) * vSom * uCielo.x;
+        outgoingLight += mix(gLuz, vec3(1.), uBorde.w) * (uPiel.x > .5 && uPiel.x < 1.5 ? .5 : 1.) * pow(1. - ndv, uBorde.y) * smoothstep(-.25, .75, dot(nw, normalize(uBordeDir))) * uBorde.x * smoothstep(.15, .7, vSom);
+        outgoingLight = outgoingLight * uCielo.y + mix(gLuz, vec3(1.), .5) * gL * 1.7;
+        #include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'piel' + copias; R[n] = m;
   }
-  return G;
+  return R;
 }
-let GA, GE, marca;
-export async function carga() { [GA, GE] = await Promise.all([lee('audifono'), lee('estuche')]); marca = textura_marca(); }
+/** Luz de cada escena. borde: [fuerza, dureza, -, blanco 0..1]; cielo: [tinte del fondo, luz total] */
+export const luces = (dir = [-.5, .6, -.6], borde = [1.1, 3, 0, .4], cielo = [.55, 1]) => ({ uBordeDir: { value: new T.Vector3(...dir) }, uBorde: { value: new T.Vector4(...borde) }, uCielo: { value: new T.Vector2(...cielo) } });
 
-function textura_marca() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
-  x.font = '700 58px "Hanken Grotesk Variable", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-  x.letterSpacing = '13px'; x.fillText('FREEBUDS', 262, 50);
-  const t = new T.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = T.SRGBColorSpace; return t;
+const malla = (g, mat, padre) => { const o = new T.Mesh(g, mat); padre.add(o); return o; };
+const PIEZAS = { copa: 'cuerpo', plato: 'plato', aro: 'aro', cojin: 'cuero', tela: 'tela', horquilla: 'cuerpo', perno: 'metal', brazo: 'metal', cuello: 'cuerpo', boton: 'aro', diadema: 'cuerpo', punta: 'cuerpo', acolchado: 'cuero' }, FIJAS = ['diadema', 'punta', 'acolchado'];
+
+/** Cascos. abre(grados): las copas se inclinan; gira(grados): se tuercen; estira(cm): sale el brazo metálico */
+export function cascos(P, simple = false) { // simple: con menos detalle, para reflejos
+  const { G, oreja } = simple ? M.lejos : M.cascos, g = new T.Group(), R = [];
+  for (const k of FIJAS) malla(G[k], P[PIEZAS[k]], g);
+  for (const s of [1, -1]) {
+    const lado = new T.Group(), brazo = new T.Group(), giro = new T.Group(), copa = new T.Group(); lado.scale.x = s; g.add(lado); lado.add(brazo); brazo.position.set(...oreja); brazo.add(giro); giro.add(copa); const q = {};
+    for (const k of ['brazo']) malla(G[k], P[PIEZAS[k]], brazo);
+    for (const k of ['cuello', 'horquilla', 'perno']) malla(G[k], P[PIEZAS[k]], giro);
+    for (const k of ['copa', 'plato', 'aro', 'cojin', 'tela', 'boton']) q[k] = malla(G[k], P[PIEZAS[k]], copa);
+    copa.position.set(.72, .05, 0); copa.children.forEach(o => o.position.set(-.72, -.05, 0)); R.push({ brazo, giro, copa, q });
+  }
+  return { g, lados: R, abre(a) { for (const r of R) r.copa.rotation.z = -a * Math.PI / 180; }, gira(a) { for (const r of R) r.giro.rotation.y = a * Math.PI / 180; }, estira(v) { for (const r of R) r.brazo.position.y = oreja[1] - v; } };
 }
-
-const pon = (g, m, padre) => { const o = new T.Mesh(g, m); padre.add(o); return o; };
-
-/** lado: 1 = tal cual (almohadilla a la izquierda), -1 = espejo */
-export function audifono(M, lado = 1) {
-  const g = new T.Group(), a = new T.Group(); g.add(a); a.scale.z = lado;
-  pon(GA.cuerpo, M.carcasa, a); g.userData.tapadas = [pon(GA.costura, M.metal, a), pon(GA.goma, M.goma, a), pon(GA.boca, M.boca, a)];
-  pon(GA.micro, M.hoyo, a); pon(GA.contactos, M.metal, a);
-  return g;
-}
-
-export function estuche(M) {
-  const g = new T.Group(); pon(GE.base, M.base ?? M.carcasa, g); pon(GE.aro, M.aro ?? M.placa, g); pon(GE.placa, M.aro ?? M.placa, g); const pozos = pon(GE.pozos, M.pozo, g);
-  const luz = pon(GE.luz, new T.MeshBasicMaterial({ color: new T.Color(1, 1, 1) }), g);
-  const bis = new T.Group(); bis.position.set(0, .03, -1.67); g.add(bis);
-  const tapa = new T.Group(); tapa.position.set(0, -.02, 1.67); bis.add(tapa);
-  const M2 = M.carcasa; pon(GE.tapa, M2, tapa); const forro = pon(GE.dentro, M.interior, tapa);
-  const mm = new T.MeshBasicMaterial({ map: marca, transparent: true, color: 0xaebcc4, depthWrite: false });
-  const letra = new T.Mesh(new T.PlaneGeometry(1.9, .356), mm); letra.rotation.x = Math.PI / 2; letra.position.set(0, 1.262, -.05); tapa.add(letra);
-  const brillo = new T.Sprite(new T.SpriteMaterial({ map: halo(), blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, color: 0xdff4ff })); brillo.position.set(0, -.62, 1.80); brillo.scale.setScalar(.62); g.add(brillo);
-  // audífonos guardados: vástago adelante, almohadilla hacia la bisagra
-  const d = audifono(M, 1), i = audifono(M, -1);
-  for (const [b, s] of [[d, 1], [i, -1]]) { b.rotation.y = -Math.PI / 2; b.position.set(1.25 * s, .32, .33); g.add(b); }
-  return {
-    g, d, i, luz, brillo, letra: mm, pozos, forro,
-    /** Estuche hueco: con la tapa cerrada no se dibuja lo que queda escondido adentro */
-    hueco(si) { for (const m of [pozos, ...d.userData.tapadas, ...i.userData.tapadas]) m.visible = !si; },
-    abre(a) { bis.rotation.x = -a; },
-    led(v, camara) { luz.material.color.setRGB(v * 1.6, v * 1.75, v * 1.9); let k = 1;
-      if (camara) { g.updateWorldMatrix(true, false); _n.set(0, 0, 1).transformDirection(g.matrixWorld); _p.set(0, -.62, 1.74).applyMatrix4(g.matrixWorld); k = Math.max(0, _n.dot(_q.copy(camara.position).sub(_p).normalize())); k = Math.min(1, k * 2.2); }
-      brillo.material.opacity = Math.min(1, v) * k; brillo.visible = k * v > .01; },
-    // sube 0..1: los audífonos salen del estuche
-    saca(v, alto = 3.2) { for (const [b, s] of [[d, 1], [i, -1]]) b.position.set(1.25 * s, .32 + v * alto, .33); },
+/** La misma pieza vista en un espejo */
+function espejo(g) { const m = g.clone(), p = m.attributes.position.clone(), n = m.attributes.normal, N = new Float32Array(p.count * 3), i = m.index.array.slice(); for (let k = 0; k < p.count; k++) { p.setX(k, -p.getX(k)); N[k * 3] = -n.getX(k); N[k * 3 + 1] = n.getY(k); N[k * 3 + 2] = n.getZ(k); } for (let k = 0; k < i.length; k += 3) { const a = i[k]; i[k] = i[k + 1]; i[k + 1] = a; } m.setAttribute('position', p); m.setAttribute('normal', new T.BufferAttribute(N, 3)); m.setIndex(new T.BufferAttribute(i, 1)); return m; }
+/** Muchos cascos iguales de una sola vez, cada uno con su color */
+export function cascos_copias(P, n, tintes) {
+  const { G, oreja } = M.lejos, g = new T.Group(), L = [], der = new T.Matrix4().makeTranslation(...oreja), izq = new T.Matrix4().makeTranslation(-oreja[0], oreja[1], oreja[2]), pon = (geo, m, a) => {
+    const b = geo.clone(), o = new T.InstancedMesh(b, m, n); for (const [nom, v, t] of [['tinte', tintes.flatMap(t => t.a), 3], ['tinte2', tintes.flatMap(t => t.b), 3], ['multiple', tintes.map(t => t.m), 1]]) b.setAttribute(nom, new T.InstancedBufferAttribute(new Float32Array(v), t)); o.frustumCulled = false; g.add(o); L.push([o, a]);
   };
+  for (const k of Object.keys(PIEZAS)) { if (FIJAS.includes(k)) pon(G[k], P[PIEZAS[k]], new T.Matrix4()); else { pon(G[k], P[PIEZAS[k]], der); pon(espejo(G[k]), P[PIEZAS[k]], izq); } }
+  const t = new T.Matrix4(); return { g, coloca(i, m) { for (const [o, a] of L) { o.setMatrixAt(i, t.multiplyMatrices(m, a)); o.instanceMatrix.needsUpdate = true; } } };
 }
-let _h; const _n = new T.Vector3(), _p = new T.Vector3(), _q = new T.Vector3();
-export function halo() {
-  if (_h) return _h; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [p, a] of [[0, 1], [.07, .62], [.14, .2], [.26, .06], [.45, .018], [.7, .004], [1, 0]]) g.addColorStop(p, `rgba(255,255,255,${a})`);
-  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return _h = new T.CanvasTexture(c);
+/** Un bud. lado 1 = derecho, -1 = izquierdo */
+export function bud(P, lado = 1) {
+  const { G } = M.buds, g = new T.Group(), e = new T.Group(), q = {}; e.scale.x = lado; g.add(e);
+  for (const [k, p] of [['cuerpo', 'cuerpo'], ['plato', 'plato'], ['aro', 'aro'], ['goma', 'goma'], ['boca', 'hoyo'], ['micro', 'hoyo'], ['contacto', 'metal']]) q[k] = malla(G['bud_' + k], P[p], e);
+  return { g, q };
+}
+/** Estuche. abre(0..1): levanta la tapa */
+export function estuche(P) {
+  const { G } = M.buds, g = new T.Group(), tapa = new T.Group(), t = new T.Group(); for (const [k, p] of [['base', 'cuerpo'], ['borde', 'dentro'], ['bandeja', 'dentro'], ['bisagra', 'aro']]) malla(G[k], P[p], g);
+  const luz = new T.Mesh(G.luz, new T.MeshBasicMaterial({ color: 0xffffff })); g.add(luz); tapa.position.set(0, .42, -2.155); g.add(tapa); t.position.set(0, -.42, 2.155); tapa.add(t); malla(G.tapa, P.cuerpo, t); malla(G.bordetapa, P.dentro, t);
+  return { g, luz, abre(v) { tapa.rotation.x = -v * 1.75; } };
 }
 
 /* ------------------------------------------------------------ iluminación */
-/** Entorno hecho con paneles de luz: [tipo, azimut°, elevación°, ancho°, alto°, r, g, b, suavidad] */
-export function entorno(render, fondo, paneles, tam = 256) {
-  const e = new T.Scene();
-  const mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false,
-    uniforms: { a: { value: new T.Color(...fondo[0]) }, b: { value: new T.Color(...fondo[1]) }, c: { value: new T.Color(...fondo[2]) },
-      P: { value: paneles.map(p => new T.Vector4(p[0] * Math.PI / 180, p[1] * Math.PI / 180, p[2] * Math.PI / 360, p[3] * Math.PI / 360)) },
-      C: { value: paneles.map(p => new T.Vector4(p[4], p[5], p[6], (p[7] ?? 6) * Math.PI / 180)) } },
+/** Estudio hecho con cajas de luz: [azimut°, elevación°, ancho°, alto°, r, g, b, suavidad°] */
+export function entorno(render, fondo, cajas, tam = 256) {
+  const e = new T.Scene(), n = cajas.length, rad = Math.PI / 180, mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false,
+    uniforms: { a: { value: new T.Color(...fondo[0]) }, b: { value: new T.Color(...fondo[1]) }, c: { value: new T.Color(...fondo[2]) }, P: { value: cajas.map(p => new T.Vector4(p[0] * rad, p[1] * rad, p[2] * rad / 2, p[3] * rad / 2)) }, C: { value: cajas.map(p => new T.Vector4(p[4], p[5], p[6], (p[7] ?? 6) * rad)) } },
     vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 v; uniform vec3 a, b, c; uniform vec4 P[${paneles.length}]; uniform vec4 C[${paneles.length}];
-      void main(){ vec3 d = normalize(v); vec3 s = d.y > 0. ? mix(b, a, pow(d.y, .7)) : mix(b, c, pow(-d.y, .7));
-        for (int i = 0; i < ${paneles.length}; i++) { // caja de luz redondeada, orientada hacia el centro
-          float ca = cos(P[i].x), sa = sin(P[i].x), ce = cos(P[i].y), se = sin(P[i].y);
-          vec3 n = vec3(sa * ce, se, ca * ce), r = vec3(ca, 0., -sa), u = cross(n, r); float z = dot(d, n); if (z <= .02) continue;
-          vec2 q = abs(vec2(dot(d, r), dot(d, u)) / z) - tan(P[i].zw); float ra = min(tan(P[i].z), tan(P[i].w)) * .8;
-          float k = length(max(q + ra, 0.)) + min(max(q.x + ra, q.y + ra), 0.) - ra;
-          s += C[i].rgb * (1. - smoothstep(-C[i].w, C[i].w, k)); }
+    fragmentShader: `varying vec3 v; uniform vec3 a, b, c; uniform vec4 P[${n}]; uniform vec4 C[${n}];
+      void main(){ vec3 d = normalize(v), s = d.y > 0. ? mix(b, a, pow(d.y, .7)) : mix(b, c, pow(-d.y, .7));
+        for (int i = 0; i < ${n}; i++) { float ca = cos(P[i].x), sa = sin(P[i].x), ce = cos(P[i].y), se = sin(P[i].y); vec3 n = vec3(sa * ce, se, ca * ce), r = vec3(ca, 0., -sa), u = cross(n, r); float z = dot(d, n); if (z <= .02) continue;
+          vec2 q = abs(vec2(dot(d, r), dot(d, u)) / z) - tan(P[i].zw); float ra = min(tan(P[i].z), tan(P[i].w)) * .8, k = length(max(q + ra, 0.)) + min(max(q.x + ra, q.y + ra), 0.) - ra; s += C[i].rgb * (1. - smoothstep(-C[i].w, C[i].w, k)); }
         gl_FragColor = vec4(s, 1.); }` });
-  e.add(new T.Mesh(new T.SphereGeometry(10, 48, 32), mat));
-  const p = new T.PMREMGenerator(render), t = p.fromScene(e, 0, .1, 100, { size: tam }).texture; p.dispose(); return t;
+  e.add(new T.Mesh(new T.SphereGeometry(10, 48, 32), mat)); const p = new T.PMREMGenerator(render), t = p.fromScene(e, 0, .1, 100, { size: tam }).texture; p.dispose(); return t;
 }

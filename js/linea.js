@@ -1,5 +1,5 @@
-// Línea de tiempo. Todo se anima en "cuadros" 1..384: la misma cuenta del video de referencia.
-export const FIN = 384;
+// Línea de tiempo: todo el recorrido se anima en 1000 pasos atados al scroll.
+export const FIN = 1000;
 export const acota = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const suave = (a, b, x) => { const t = acota((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const mezcla = (a, b, t) => a + (b - a) * t;
